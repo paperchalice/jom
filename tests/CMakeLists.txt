@@ -1,8 +1,8 @@
-find_package(Qt5 5.2.0 REQUIRED COMPONENTS Test)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Test)
 add_executable(jom-test
   tests.cpp tests.h)
 
-target_link_libraries(jom-test PRIVATE jomlib Qt5::Test)
+target_link_libraries(jom-test PRIVATE jomlib Qt6::Test)
 
 add_test(NAME jom-test COMMAND jom-test)
 
