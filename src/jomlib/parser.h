@@ -26,7 +26,7 @@
 #ifndef PARSER_H
 #define PARSER_H
 
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QHash>
 #include <QVector>
 #include <QStack>
@@ -75,9 +75,12 @@ private:
     bool                        m_silentCommands;
     bool                        m_ignoreExitCodes;
 
-    QRegExp                     m_rexDotDirective;
-    QRegExp                     m_rexInferenceRule;
-    QRegExp                     m_rexSingleWhiteSpace;
+    QRegularExpression                     m_rexDotDirective;
+    QRegularExpression                     m_rexInferenceRule;
+    QRegularExpression                     m_rexSingleWhiteSpace;
+    QRegularExpressionMatch m_rexDotDirectiveMatch;
+    QRegularExpressionMatch m_rexInferenceRuleMatch;
+    QRegularExpressionMatch m_rexSingleWhiteSpaceMatch;
 
     Makefile*                   m_makefile;
     QStringList                 m_suffixes;

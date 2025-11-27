@@ -75,7 +75,7 @@ QString FileTime::toString() const
                                  L"%02d.%02d.%d %02d:%02d:%02d",
                                  stLocal.wDay, stLocal.wMonth, stLocal.wYear,
                                  stLocal.wHour, stLocal.wMinute, stLocal.wSecond);
-    return SUCCEEDED(hr) ? QString::fromUtf16((unsigned short*)szString) : QString();
+    return SUCCEEDED(hr) ? QString::fromUtf16((char16_t*)szString) : QString();
 }
 
 } // namespace NMakeFile

@@ -37,7 +37,6 @@
 #include <QDir>
 #include <QProcess>
 #include <QScopedPointer>
-#include <QTextCodec>
 
 #include <windows.h>
 #include <Tlhelp32.h>
@@ -150,7 +149,6 @@ int main(int argc, char* argv[])
     try {
         SetConsoleCtrlHandler(&ConsoleCtrlHandlerRoutine, TRUE);
         Application app(argc, argv);
-        QTextCodec::setCodecForLocale(QTextCodec::codecForName("IBM 850"));
         MakefileFactory mf;
         Options* options = 0;
         mf.setEnvironment(QProcess::systemEnvironment());

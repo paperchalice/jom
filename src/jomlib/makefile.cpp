@@ -81,7 +81,7 @@ void Command::evaluateModifiers()
     for (;;) {
         if (m_commandLine.isEmpty())
             break;
-        const QCharRef firstChar = m_commandLine[0];
+        const QChar& firstChar = m_commandLine[0];
         if (firstChar == QLatin1Char('-')) {
             // Remove all minus characters. Yes, nmake allows commands like -----7dir
             int i = 1;
@@ -205,7 +205,7 @@ void DescriptionBlock::expandFileNameMacros(QString& str, int depIdx, bool depen
     int lastEscapedIdx = -1;
     forever {
         idx = str.indexOf(MacroTable::fileNameMacroMagicEscape, idx);
-        if (idx == -1 || ++idx >= str.count() + 1)
+        if (idx == -1 || ++idx >= str.size() + 1)
             break;
 
         if (lastEscapedIdx == idx - 1)
@@ -224,7 +224,7 @@ void DescriptionBlock::expandFileNameMacros(QString& str, int depIdx, bool depen
         if (ch == '(') {
             int substitutionIdx = -1;
             bool substitutionStateKnown = false;
-            QStringList macroValues = getFileNameMacroValues(str.midRef(idx+1), replacementLength,
+            QStringList macroValues = getFileNameMacroValues(str.mid(idx+1), replacementLength,
                                                              depIdx, dependentsForbidden);
             if (macroValues.isEmpty()) {
                 str.remove(idx - 1, replacementLength + 3);
@@ -293,7 +293,7 @@ void DescriptionBlock::expandFileNameMacros(QString& str, int depIdx, bool depen
                 str.replace(idx - 1, replacementLength + 4, macroValue);
             }
         } else {
-            QStringList macroValues = getFileNameMacroValues(str.midRef(idx), replacementLength,
+            QStringList macroValues = getFileNameMacroValues(str.mid(idx), replacementLength,
                                                              depIdx, dependentsForbidden);
             if (macroValues.isEmpty()) {
                 str.remove(idx - 1, replacementLength + 1);
@@ -305,7 +305,7 @@ void DescriptionBlock::expandFileNameMacros(QString& str, int depIdx, bool depen
     }
 }
 
-QStringList DescriptionBlock::getFileNameMacroValues(const QStringRef& str, int& replacementLength,
+QStringList DescriptionBlock::getFileNameMacroValues(QStringView str, int& replacementLength,
                                                      int depIdx, bool dependentsForbidden)
 {
     QStringList results;

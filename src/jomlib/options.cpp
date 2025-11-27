@@ -285,7 +285,7 @@ bool Options::handleCommandLineOption(const QStringList &originalArguments, QStr
                         }
                         nJobsStr = arguments.takeFirst();
                     } else {
-                        for (int i=0; i < arg.count(); ++i) {
+                        for (int i=0; i < arg.size(); ++i) {
                             const QChar &c = arg.at(i);
                             if (!c.isDigit())
                                 break;
@@ -304,7 +304,7 @@ bool Options::handleCommandLineOption(const QStringList &originalArguments, QStr
                         return false;
                     }
                     g_options.isMaxNumberOfJobsSet = true;
-                    if (makeflags.at(makeflags.count() - 1).toUpper() == QLatin1Char('J'))
+                    if (makeflags.at(makeflags.size() - 1).toUpper() == QLatin1Char('J'))
                         makeflags += nJobsStr;
                     break;
                 }

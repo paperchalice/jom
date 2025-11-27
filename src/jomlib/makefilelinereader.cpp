@@ -25,7 +25,6 @@
 
 #include "makefilelinereader.h"
 #include "helperfunctions.h"
-#include <QTextCodec>
 #include <QDebug>
 
 namespace NMakeFile {
@@ -62,7 +61,7 @@ bool MakefileLineReader::open()
         m_readLineImpl = &NMakeFile::MakefileLineReader::readLine_impl_local8bit;
     } else {
         m_readLineImpl = &NMakeFile::MakefileLineReader::readLine_impl_unicode;
-        m_textStream.setCodec(fileEncoding == FCUTF8 ? "UTF-8" : "UTF-16");
+        m_textStream.setEncoding(fileEncoding == FCUTF8  ? QStringConverter::Utf8 : QStringConverter::Utf16);
         m_textStream.setAutoDetectUnicode(false);
         m_textStream.setDevice(&m_file);
     }

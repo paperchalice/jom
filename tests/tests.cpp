@@ -720,7 +720,7 @@ void Tests::fileNameMacros()
     command = target->m_commands.first();
     QCOMPARE(command.m_inlineFiles.count(), 1);
     InlineFile *inlineFile = command.m_inlineFiles.first();
-    QStringList content = inlineFile->m_content.split("\r\n", QString::SkipEmptyParts);
+    QStringList content = inlineFile->m_content.split("\r\n", Qt::SkipEmptyParts);
     QCOMPARE(content.count(), 2);
     QCOMPARE(content.at(0), QLatin1String("$@ manyDependentsInlineFile"));
     QCOMPARE(content.at(1), QLatin1String("$** Timmy Jimmy Kenny Eric Kyle Stan"));
@@ -963,7 +963,15 @@ bool Tests::runJom(const QStringList &args, const QString &workingDirectory,
     }
     if (!workingDirectory.isNull())
         QDir::setCurrent(oldWorkingDirectory);
-    m_jomProcess->setEnvironment(QStringList());
+    auto  systemEnvVars = QProcessEnvironment::systemEnvironment().toStringList();
+    QStringList envs;
+    // restore temp file related environment variables, so GetTempPath can work as expected.
+    for(auto v : systemEnvVars)
+    {
+       if(v.startsWith("TMP") || v.startsWith("TEMP"))
+        envs.append(v);
+    }
+    m_jomProcess->setEnvironment(envs);
     return success;
 }
 
@@ -1271,7 +1279,7 @@ void Tests::macrosOnCommandLine()
     if (it != output.end())
         output.erase(it, output.end());
     ByteArrayDict macros;
-    for (const QByteArray &line : qAsConst(output)) {
+    for (const QByteArray &line : std::as_const(output)) {
         auto x = line.split(':');
         macros[x.at(0)] = x.at(1);
     }

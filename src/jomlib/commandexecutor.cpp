@@ -31,7 +31,7 @@
 
 #include <QtCore/QDebug>
 #include <QtCore/QDir>
-#include <QtCore/QRegExp>
+#include <QtCore/QRegularExpression>
 #include <QStringList>
 #include <windows.h>
 
@@ -51,7 +51,7 @@ CommandExecutor::CommandExecutor(QObject* parent, const ProcessEnvironment &envi
 
     if (m_tempPath.isNull()) {
         WCHAR buf[MAX_PATH];
-        DWORD count = GetTempPathW(MAX_PATH, buf);
+        DWORD count = GetTempPath2W(MAX_PATH, buf);
         if (count) {
             m_tempPath = QString::fromWCharArray(buf, count);
             if (!m_tempPath.endsWith(QDir::separator())) m_tempPath.append(QDir::separator());
@@ -144,11 +144,11 @@ inline bool commandLineStartsWithCommand(const QString &str, const QString &sear
 
 static bool startsWithShellBuiltin(const QString &commandLine)
 {
-    static QRegExp rex(QLatin1String(
+    static QRegularExpression rex(QLatin1String(
         "^(assoc|break|call|chdir|cd|cls|color|copy|del|dir|echo|endlocal|erase|exit|for|ftype|goto"
         "|if|md|move|path|pause|popd|prompt|pushd|ren|rename|setlocal|shift|time|title|type|ver|verify|vol)\\s"
-        ), Qt::CaseInsensitive, QRegExp::RegExp2);
-    return rex.indexIn(commandLine) >= 0;
+        ), QRegularExpression::CaseInsensitiveOption);
+    return rex.match(commandLine).hasMatch();
 }
 
 void CommandExecutor::executeCurrentCommandLine()
@@ -168,9 +168,9 @@ void CommandExecutor::executeCurrentCommandLine()
     // Unescape commandline characters.
     commandLine.replace(QLatin1String("%%"), QLatin1String("%"));
 
-    static QRegExp rexShellComment(QLatin1String("^(:|rem\\s)"),
-                                   Qt::CaseInsensitive, QRegExp::RegExp2);
-    if (m_pTarget->makefile()->options()->dryRun || (rexShellComment.indexIn(commandLine) >= 0))
+    static QRegularExpression rexShellComment(QLatin1String("^(:|rem\\s)"),
+                                   QRegularExpression::CaseInsensitiveOption);
+    if (m_pTarget->makefile()->options()->dryRun || (rexShellComment.match(commandLine).hasMatch()))
     {
         onProcessFinished(0, Process::NormalExit);
         return;
@@ -245,7 +245,7 @@ void CommandExecutor::executeCurrentCommandLine()
         if (shellCmd.isEmpty())
             shellCmd = QLatin1String("cmd.exe");
 
-        commandLine = shellCmd + QLatin1Literal(" /C ") + commandLine;
+        commandLine = shellCmd + QLatin1StringView(" /C ") + commandLine;
         m_process.start(commandLine);
         executionSucceeded = m_process.isRunning();
     }
@@ -269,7 +269,7 @@ void CommandExecutor::createTempFiles()
                     fileName = m_tempPath + simplifiedTargetName + QLatin1Char('.')
                                + QString::number(GetCurrentProcessId()) + QLatin1Char('.')
                                + QString::number(GetTickCount() - m_startUpTickCount)
-                               + QLatin1Literal(".jom");
+                               + QLatin1StringView(".jom");
                 } while (QFile::exists(fileName));
             } else
                 fileName = inlineFile->m_filename;
@@ -344,13 +344,13 @@ void CommandExecutor::writeToStandardError(const QByteArray& output)
 
 bool CommandExecutor::isSimpleCommandLine(const QString &commandLine)
 {
-    static QRegExp rex(QLatin1String("\\||>|<|&"));
-    return rex.indexIn(commandLine) == -1;
+    static QRegularExpression rex(QLatin1String("\\||>|<|&"));
+    return !rex.match(commandLine).hasMatch();
 }
 
 bool CommandExecutor::exec_cd(const QString &commandLine)
 {
-    QString args = commandLine.right(commandLine.count() - 3);    // cut of "cd "
+    QString args = commandLine.right(commandLine.size() - 3);    // cut of "cd "
     args = args.trimmed();
 
     if (args.isEmpty()) {

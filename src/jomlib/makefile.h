@@ -112,7 +112,7 @@ public:
 private:
     void expandFileNameMacros(Command& command, int depIdx);
     void expandFileNameMacros(QString& str, int depIdx, bool dependentsForbidden);
-    QStringList getFileNameMacroValues(const QStringRef& str, int& replacementLength, int depIdx,
+    QStringList getFileNameMacroValues(QStringView str, int& replacementLength, int depIdx,
                                        bool dependentsForbidden);
 
 private:

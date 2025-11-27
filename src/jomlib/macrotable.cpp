@@ -27,7 +27,7 @@
 #include "exception.h"
 
 #include <QStringList>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QDebug>
 
 namespace NMakeFile {
@@ -105,13 +105,8 @@ void MacroTable::defineCommandLineMacroValueImpl(const QString &name, const QStr
 
 bool MacroTable::isMacroNameValid(const QString& name) const
 {
-    static QRegExp rexMacroIdentifier;
-    if (rexMacroIdentifier.isEmpty()) {
-        rexMacroIdentifier.setPattern(QLatin1String("([A-Z]|_|)(\\w|\\.)+"));
-        rexMacroIdentifier.setCaseSensitivity(Qt::CaseInsensitive);
-    }
-
-    return rexMacroIdentifier.exactMatch(name);
+    static QRegularExpression rexMacroIdentifier(QLatin1String(R"(^([A-Z]|_|)(\w|\\.)+$)"), QRegularExpression::CaseInsensitiveOption);
+    return rexMacroIdentifier.match(name).hasMatch();
 }
 
 /**
@@ -195,7 +190,7 @@ MacroTable::MacroData* MacroTable::internalSetMacroValue(const QString &name, co
         return 0;
 
     MacroData* result = 0;
-    const QString instantiatedName = QLatin1Literal("$(") + expandedName + QLatin1Literal(")");
+    const QString instantiatedName = QLatin1StringView("$(") + expandedName + QLatin1StringView(")");
     QString newValue = value;
     replaceStringWithLazyValue(newValue, instantiatedName, MacroValueOp(this, expandedName));
 
@@ -225,7 +220,7 @@ QString MacroTable::expandMacros(const QString& str, bool inDependentsLine) cons
 QString MacroTable::expandMacros(const QString& str, bool inDependentsLine, QSet<QString>& usedMacros) const
 {
     QString ret;
-    ret.reserve(str.count());
+    ret.reserve(str.size());
 
     int i = 0;
     int appendStart = -1, appendLength = 0;
@@ -296,11 +291,11 @@ QString MacroTable::expandMacros(const QString& str, bool inDependentsLine, QSet
                     // in a dependents line detect $$@ and handle as $@
                     int j = i + 1;
                     bool parenthesisFound = false;
-                    if (str.count() > j && str.at(j) == QLatin1Char('(')) {
+                    if (str.size() > j && str.at(j) == QLatin1Char('(')) {
                         parenthesisFound = true;
                         ++j;
                     }
-                    if (str.count() > j && str.at(j) == QLatin1Char('@')) {
+                    if (str.size() > j && str.at(j) == QLatin1Char('@')) {
                         fileNameMacroFound = true;
                         ret.append(fileNameMacroMagicEscape);
                         if (parenthesisFound)
@@ -346,7 +341,7 @@ QString MacroTable::expandMacros(const QString& str, bool inDependentsLine, QSet
     }
 
     if (appendStart != -1) {
-        if (appendStart == 0 && appendLength == str.count())
+        if (appendStart == 0 && appendLength == str.size())
             return str;
         ret.append(str.mid(appendStart, appendLength));
     }

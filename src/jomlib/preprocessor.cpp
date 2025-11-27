@@ -40,7 +40,7 @@ Preprocessor::Preprocessor()
     m_expressionParser(0),
     m_bInlineFileMode(false)
 {
-    m_rexPreprocessingDirective.setPattern(QLatin1String("^!\\s*(\\S+)(.*)"));
+    m_rexPreprocessingDirective.setPattern(QLatin1String(R"(^!\s*(\S+)(.*))"));
 }
 
 Preprocessor::~Preprocessor()
@@ -83,7 +83,7 @@ bool Preprocessor::internalOpenFile(QString fileName)
     MakefileLineReader* reader = new MakefileLineReader(fileName);
     if (!reader->open()) {
         delete reader;
-        error(QLatin1Literal("Can't open ") + origFileName);
+        error(QLatin1StringView("Can't open ") + origFileName);
     }
 
     m_fileStack.push(TextFile());
@@ -117,7 +117,7 @@ QString Preprocessor::readLine()
     }
 
     if (line.content.isNull() && conditionalDepth())
-        error(QLatin1Literal("Missing !ENDIF directive."));
+        error(QLatin1StringView("Missing !ENDIF directive."));
 
     return line.content;
 }
@@ -209,14 +209,14 @@ bool Preprocessor::parseMacro(const QString& line)
     if (line.isEmpty())
         return false;
 
-    static const QRegExp rex(QLatin1String("^(?:_|[a-z]|[0-9]|\\$)(?:[a-z]|[0-9]|\\$|=|\\()?"),
-                             Qt::CaseInsensitive, QRegExp::RegExp2);
-    if (rex.indexIn(line) != 0)
+    static const QRegularExpression rex(QLatin1String("^(?:_|[a-z]|[0-9]|\\$)(?:[a-z]|[0-9]|\\$|=|\\()?"),
+                             QRegularExpression::CaseInsensitiveOption);
+    if (rex.match(line).capturedStart() != 0)
         return false;
 
     int equalsSignPos = -1;
     int parenthesisDepth = 0;
-    for (int i=1; i < line.count(); ++i) {
+    for (int i=1; i < line.size(); ++i) {
         const QChar &ch = line.at(i);
         if (ch == QLatin1Char('(')) {
             ++parenthesisDepth;
@@ -254,7 +254,7 @@ bool Preprocessor::parsePreprocessingDirective(const QString& line)
 
     if (directive == QLatin1String("CMDSWITCHES")) {
     } else if (directive == QLatin1String("ERROR")) {
-        error(QLatin1Literal("ERROR: ") + value);
+        error(QLatin1StringView("ERROR: ") + value);
     } else if (directive == QLatin1String("MESSAGE")) {
         puts(qPrintable(value));
     } else if (directive == QLatin1String("INCLUDE")) {
@@ -349,7 +349,7 @@ QString Preprocessor::findIncludeFile(const QString &filePathToInclude)
         // Search through all directories in the INCLUDE macro.
         const QString includeVar = m_macroTable->macroValue(QLatin1String("INCLUDE"))
                 .replace(QLatin1Char('\t'), QLatin1Char(' '));
-        const QStringList includeDirs = includeVar.split(QLatin1Char(';'), QString::SkipEmptyParts);
+        const QStringList includeDirs = includeVar.split(QLatin1Char(';'), Qt::SkipEmptyParts);
         foreach (const QString& includeDir, includeDirs) {
             fi.setFile(includeDir + QLatin1Char('/') + filePath);
             if (fi.exists())
@@ -388,10 +388,11 @@ bool Preprocessor::isPreprocessingDirective(const QString& line, QString& direct
         directive = QLatin1String("INCLUDE");
         value = line.mid(8);
     } else {
-        result = m_rexPreprocessingDirective.exactMatch(line);
-        if (result) {
-            directive = m_rexPreprocessingDirective.cap(1).toUpper();
-            value = m_rexPreprocessingDirective.cap(2).trimmed();
+        QRegularExpressionMatch matchResult = m_rexPreprocessingDirective.match(line);
+        result = matchResult.hasMatch();
+        if (matchResult.hasMatch()) {
+            directive = matchResult.captured(1).toUpper();
+            value = matchResult.captured(2).trimmed();
         }
     }
 

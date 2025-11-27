@@ -40,8 +40,8 @@ namespace NMakeFile {
 Parser::Parser()
 :   m_preprocessor(0)
 {
-    m_rexDotDirective.setPattern(QLatin1String("^\\.(IGNORE|PRECIOUS|SILENT|SUFFIXES)\\s*:(.*)"));
-    m_rexInferenceRule.setPattern(QLatin1String("^(\\{.*\\})?(\\.\\w+)(\\{.*\\})?(\\.\\w+)(:{1,2})"));
+    m_rexDotDirective.setPattern(QLatin1String(R"(^\.(IGNORE|PRECIOUS|SILENT|SUFFIXES)\s*:(.*)$)"));
+    m_rexInferenceRule.setPattern(QLatin1String(R"(^(\{.*\})?(\.\w+)(\{.*\})?(\.\w+)(:{1,2})$)"));
     m_rexSingleWhiteSpace.setPattern(QLatin1String("\\s"));
 }
 
@@ -242,7 +242,7 @@ bool Parser::isDescriptionBlock(int& separatorPos, int& separatorLength, int& co
     separatorPos = -1;
     int i = -1;
     int parenthesisLevel = 0;
-    for (i=0; i < m_line.count(); ++i) {
+    for (i=0; i < m_line.size(); ++i) {
         const QChar &ch = m_line.at(i);
         if (ch == QLatin1Char('(')) {
             ++parenthesisLevel;
@@ -278,12 +278,14 @@ bool Parser::isDescriptionBlock(int& separatorPos, int& separatorLength, int& co
 
 bool Parser::isInferenceRule(const QString& line)
 {
-    return m_rexInferenceRule.exactMatch(line);
+    m_rexInferenceRuleMatch = m_rexInferenceRule.match(line);
+    return m_rexInferenceRuleMatch.hasMatch();
 }
 
 bool Parser::isDotDirective(const QString& line)
 {
-    return m_rexDotDirective.exactMatch(line);
+    m_rexDotDirectiveMatch = m_rexDotDirective.match(line);
+    return m_rexDotDirectiveMatch.hasMatch();
 }
 
 DescriptionBlock* Parser::createTarget(const QString& targetName)
@@ -519,7 +521,7 @@ void Parser::parseInlineFiles(Command& cmd, bool inferenceRule)
         cmd.m_inlineFiles.append(inlineFile);
 
         // Determine the inline file name, if given.
-        if (cmd.m_commandLine.count() > fileNamePos && !cmd.m_commandLine.at(fileNamePos).isSpace()) {
+        if (cmd.m_commandLine.size() > fileNamePos && !cmd.m_commandLine.at(fileNamePos).isSpace()) {
             if (cmd.m_commandLine.at(fileNamePos) == QLatin1Char('"')) {
                 // quoted file name
                 int idx = cmd.m_commandLine.indexOf(QLatin1Char('"'), fileNamePos + 1);
@@ -533,7 +535,7 @@ void Parser::parseInlineFiles(Command& cmd, bool inferenceRule)
             } else {
                 // unquoted file name
                 int idx = fileNamePos + 1;
-                while (idx < cmd.m_commandLine.count() && !cmd.m_commandLine.at(idx).isSpace())
+                while (idx < cmd.m_commandLine.size() && !cmd.m_commandLine.at(idx).isSpace())
                     ++idx;
                 inlineFile->m_filename = cmd.m_commandLine.mid(fileNamePos, idx - fileNamePos);
                 cmd.m_commandLine.remove(fileNamePos, idx - fileNamePos);
@@ -577,11 +579,11 @@ void Parser::parseInlineFiles(Command& cmd, bool inferenceRule)
 
 void Parser::parseInferenceRule()
 {
-    QString fromPath = m_rexInferenceRule.cap(1);
-    QString fromExt  = m_rexInferenceRule.cap(2);
-    QString toPath   = m_rexInferenceRule.cap(3);
-    QString toExt    = m_rexInferenceRule.cap(4);
-    bool batchMode   = m_rexInferenceRule.cap(5).length() > 1;
+    QString fromPath = m_rexInferenceRuleMatch.captured(1);
+    QString fromExt  = m_rexInferenceRuleMatch.captured(2);
+    QString toPath   = m_rexInferenceRuleMatch.captured(3);
+    QString toExt    = m_rexInferenceRuleMatch.captured(4);
+    bool batchMode   = m_rexInferenceRuleMatch.captured(5).length() > 1;
 
     if (fromPath.length() >= 2)
         fromPath = fromPath.mid(1, fromPath.length() - 2);
@@ -614,12 +616,12 @@ void Parser::parseInferenceRule()
 
 void Parser::parseDotDirective()
 {
-    QString directive = m_rexDotDirective.cap(1);
-    QString value = m_rexDotDirective.cap(2);
+    QString directive = m_rexDotDirectiveMatch.captured(1);
+    QString value = m_rexDotDirectiveMatch.captured(2);
     //qDebug() << m_rexDotDirective.cap(1) << m_rexDotDirective.cap(2);
 
     if (directive == QLatin1String("SUFFIXES")) {
-        QStringList splitvalues = value.simplified().split(m_rexSingleWhiteSpace, QString::SkipEmptyParts);
+        QStringList splitvalues = value.simplified().split(m_rexSingleWhiteSpace, Qt::SkipEmptyParts);
         //qDebug() << "splitvalues" << splitvalues;
         if (splitvalues.isEmpty())
             m_suffixes.clear();

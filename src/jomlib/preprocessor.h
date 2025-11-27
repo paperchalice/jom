@@ -28,7 +28,7 @@
 
 #include "makefilelinereader.h"
 
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QStack>
 #include <QStringList>
 
@@ -100,7 +100,7 @@ private:
 
     QStack<TextFile>    m_fileStack;
     MacroTable*         m_macroTable;
-    QRegExp             m_rexPreprocessingDirective;
+    QRegularExpression             m_rexPreprocessingDirective;
     QStack<bool>        m_conditionalStack;
     PPExprParser*       m_expressionParser;
     QStringList         m_linesPutBack;

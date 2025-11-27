@@ -561,7 +561,7 @@ void Process::printBufferedOutput()
         OutputChannel *const channel = channels[i];
         channel->outputBufferLock.lock();
         const QByteArray &ba = channel->buffers.first().buffer;
-        fwrite_binary(channel->stream, ba.data(), ba.count());
+        fwrite_binary(channel->stream, ba.data(), ba.size());
         channel->buffers.removeFirst();
         channel->outputBufferLock.unlock();
     }
